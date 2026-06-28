@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alarm Ops Console — Monitoring Mesin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Inter', sans-serif; }
+  .mono, .topbar-title, .status-card-value, .breakdown-chip-value, .mini-stat-value,
+  .data-table .mono, .sync-pill, .modal-title { font-family: 'IBM Plex Mono', monospace; }
+</style>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ===================== TOPBAR ===================== -->
+  <header class="topbar">
+    <div class="topbar-id">
+      <div class="topbar-mark">AO</div>
+      <div>
+        <div class="topbar-title">ALARM OPS CONSOLE</div>
+        <div class="topbar-subtitle">Monitoring Mesin Real-Time</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="sync-pill" id="syncPill">
+        <span class="sync-dot"></span>
+        <span class="sync-label">Memuat data…</span>
+      </div>
+      <button class="refresh-btn" id="refreshBtn" title="Sinkronkan sekarang">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        Sinkronkan
+      </button>
+      <button class="icon-btn" id="themeToggleBtn" title="Ganti tema terang/gelap">
+        <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24"></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================== MAIN TABS ===================== -->
+  <nav class="main-tabs">
+    <button class="main-tab active" data-tab="alarm">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zM12 6v6l4 2"/></svg>
+      Monitoring Alarm
+      <span class="tab-badge" id="alarmTabBadge">—</span>
+    </button>
+    <button class="main-tab" data-tab="material">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><path d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12"/></svg>
+      Log Material
+      <span class="tab-badge" id="materialTabBadge">—</span>
+    </button>
+  </nav>
+
+  <!-- ===================== TAB: ALARM MONITORING ===================== -->
+  <section id="alarmTabPanel">
+
+    <div class="hero-grid" id="heroGrid"></div>
+
+    <div class="drilldown-panel" id="drilldownPanel" style="display:none;"></div>
+
+    <div id="tablePanelAnchor"></div>
+    <div class="table-panel">
+      <div class="table-toolbar">
+        <div class="search-box">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" id="searchInput" placeholder="Cari TID mesin, modul, lokasi, GSM, kota…">
+        </div>
+        <select class="filter-select" id="filterOperator"></select>
+        <select class="filter-select" id="filterKelolaan"></select>
+        <select class="filter-select" id="filterArea"></select>
+        <button class="icon-btn" id="resetFiltersBtn" title="Reset semua filter">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2m3 0l-1 14a2 2 0 01-2 2H7a2 2 0 01-2-2L4 6h16z"/></svg>
+        </button>
+        <span class="table-count" id="tableCount">0 mesin</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>TID Mesin</th>
+              <th>Lokasi Mesin</th>
+              <th>TID Module</th>
+              <th>GSM No</th>
+              <th>Operator</th>
+              <th>Area</th>
+              <th>Network State</th>
+              <th>Last Connected</th>
+              <th>Kelolaan</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB: LOG MATERIAL ===================== -->
+  <section id="materialTabPanel" style="display:none;">
+    <div class="material-summary-grid" id="materialSummaryGrid"></div>
+    <div class="table-panel" style="padding: 8px 18px 18px;">
+      <div id="materialTimeline"></div>
+    </div>
+  </section>
+
+</div>
+
+<div id="modalRoot"></div>
+
+<script src="app.js"></script>
+<script>
+  // Update tab badges once data is in (small enhancement on top of app.js render cycle)
+  const _origRenderAll = renderAll;
+  renderAll = function() {
+    _origRenderAll();
+    document.getElementById("alarmTabBadge").textContent = state.mainDb.length;
+    document.getElementById("materialTabBadge").textContent = state.logMaterial.length;
+  };
+</script>
+</body>
+</html>
